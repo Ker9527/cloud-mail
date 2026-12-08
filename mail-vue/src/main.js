@@ -22,3 +22,10 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e)
   uiStore.dark = e.matches;
   document.documentElement.classList.toggle('dark', e.matches);
 });
+
+document.addEventListener('dblclick', () => {
+  document.querySelectorAll('*').forEach(el => {
+    if (el.scrollTop > 0) el.scrollTo({top: 0, behavior: 'smooth'});
+  });
+  window.scrollTo({top: 0, behavior: 'smooth'});
+});
