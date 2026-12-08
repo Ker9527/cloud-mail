@@ -49,7 +49,7 @@ document.addEventListener('touchstart',e=>{
       ev.stopPropagation();
       const cb=row.querySelector('.el-checkbox');
       if(cb&&!cb.classList.contains('is-checked'))cb.click();
-      setTimeout(()=>{const del=document.querySelector('.header-actions .icon.delete');if(del)del.click();closeSwipe();},150);
+      setTimeout(()=>{const del=document.querySelector('.header-actions .delete');if(del){del.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));}closeSwipe();},300);
     });
     parent.insertBefore(btn,row);
   }
