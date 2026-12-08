@@ -6,14 +6,14 @@ keep_vars = true
 [observability]
 enabled = true
 
-#[[d1_databases]]
-#binding = "db"			# D1 binding name; do not change
-#database_name = ""		# D1 database name
-#database_id = ""		# D1 database id
+[[d1_databases]]
+binding = "db"
+database_name = "cloud-mail"
+database_id = "e2e4f980-71ab-420d-8fac-94a780d2494a"
 
-#[[kv_namespaces]]
-#binding = "kv"			# KV binding name; do not change
-#id = ""					# KV namespace id
+[[kv_namespaces]]
+binding = "kv"
+id = "4e92b0dc288540ea8d538c12d63b3e85"
 
 #[[r2_buckets]]
 #binding = "r2"			# R2 binding name; do not change
@@ -50,8 +50,8 @@ new_sqlite_classes = ["MailHub"]
 #ai_model = ""			# AI model; defaults to @cf/meta/llama-3.1-8b-instruct-fast
 #analysis_cache = false			# Enable analytics cache
 #orm_log = false			# SQL logging
-#domain = []				# Mail domains; multiple allowed, e.g. ["example1.com","example2.com"]
-#admin = ""					# Admin email, e.g. admin@example.com
+domain = ["ygp.me"]				# Mail domains; multiple allowed, e.g. ["example1.com","example2.com"]
+admin = "kun@ygp.me"					# Admin email, e.g. admin@example.com
 #password = ""				# Admin password; used on init if the admin user does not exist
 #jwt_secret = ""			# JWT secret; any random string
 
