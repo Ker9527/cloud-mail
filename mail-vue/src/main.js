@@ -29,3 +29,6 @@ document.addEventListener('dblclick', () => {
   });
   window.scrollTo({top: 0, behavior: 'smooth'});
 });
+
+['gesturestart','gesturechange','gestureend'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',ev=>{if(ev.touches.length>1)ev.preventDefault();},{passive:false});
