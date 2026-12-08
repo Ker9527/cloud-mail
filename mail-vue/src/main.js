@@ -34,7 +34,7 @@ document.addEventListener('dblclick', () => {
 document.addEventListener('touchmove',ev=>{if(ev.touches.length>1)ev.preventDefault();},{passive:false});
 
 let swipeRow=null,swipeX=0,swipeY=0,openRow=null;
-function closeSwipe(){if(openRow){openRow.style.transition='transform .2s';openRow.style.transform='';openRow=null;}}
+function closeSwipe(){if(openRow){openRow.style.transition='transform .2s';openRow.style.transform='';const b=openRow.parentElement&&openRow.parentElement.querySelector('.swipe-del-btn');if(b)b.style.display='none';openRow=null;}}
 document.addEventListener('touchstart',e=>{
   const row=e.target.closest('.email-row');
   if(!row||e.touches.length!==1){if(!e.target.closest('.swipe-del-btn'))closeSwipe();return;}
@@ -44,7 +44,7 @@ document.addEventListener('touchstart',e=>{
     parent.style.position='relative';
     const btn=document.createElement('button');
     btn.className='swipe-del-btn';btn.textContent='删除';
-    btn.style.cssText='position:absolute;right:0;top:0;height:100%;width:80px;background:#e5484d;color:#fff;border:none;font-size:15px;z-index:0;';
+    btn.style.cssText='position:absolute;right:0;top:0;height:100%;width:80px;background:#e5484d;color:#fff;border:none;font-size:15px;z-index:0;display:none;';
     btn.addEventListener('click',ev=>{
       ev.stopPropagation();
       const cb=row.querySelector('.el-checkbox');
@@ -53,7 +53,7 @@ document.addEventListener('touchstart',e=>{
     });
     parent.insertBefore(btn,row);
   }
-  row.style.position='relative';row.style.zIndex='1';
+  row.style.position='relative';row.style.zIndex='1';const bb=parent&&parent.querySelector('.swipe-del-btn');if(bb)bb.style.display='block';
   if(!row.style.background)row.style.background='var(--el-bg-color,#141414)';
   swipeRow=row;swipeX=e.touches[0].clientX;swipeY=e.touches[0].clientY;
   row.style.transition='none';
@@ -73,3 +73,5 @@ document.addEventListener('touchend',e=>{
   if(base+dx<-40){row.style.transform='translateX(-80px)';openRow=row;}
   else{row.style.transform='';if(openRow===row)openRow=null;}
 },{passive:true});
+
+setInterval(()=>{document.querySelectorAll('.swipe-del-btn').forEach(b=>{if(!b.parentElement||!b.parentElement.querySelector('.email-row'))b.remove();});},1000);
