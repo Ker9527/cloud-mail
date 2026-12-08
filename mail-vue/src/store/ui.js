@@ -10,7 +10,7 @@ export const useUiStore = defineStore('ui', {
         changePreview: 0,
         previewData: {},
         key: 0,
-        dark: false,
+        dark: window.matchMedia('(prefers-color-scheme: dark)').matches,
         asideCount: {
             email: 0,
             send: 0,
@@ -27,6 +27,6 @@ export const useUiStore = defineStore('ui', {
         }
     },
     persist: {
-        pick: ['accountShow','dark'],
+        pick: ['accountShow'],
     },
 })

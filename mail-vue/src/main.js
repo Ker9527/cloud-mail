@@ -16,3 +16,9 @@ app.use(router).use(i18n).directive('perm',perm)
 app.config.devtools = true;
 
 app.mount('#app');
+import { useUiStore } from '@/store/ui.js';
+const uiStore = useUiStore(pinia);
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+  uiStore.dark = e.matches;
+  document.documentElement.classList.toggle('dark', e.matches);
+});
