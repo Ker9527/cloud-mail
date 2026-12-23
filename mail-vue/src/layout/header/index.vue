@@ -4,8 +4,20 @@
       <hanburger @click="changeAside"></hanburger>
       <span class="breadcrumb-item">{{ $t(route.meta.title) }}</span>
     </div>
-    <div v-perm="'email:send'" class="writer-box">
+    <div class="writer-box">
       <el-button
+        class="writer read-all-btn"
+        size="default"
+        aria-label="全部已读"
+        title="全部已读"
+        :loading="readAllLoading"
+        @click="readAll"
+      >
+        <el-icon :size="21">
+          <Icon icon="eva:email-outline"/>
+        </el-icon>
+      </el-button>
+      <el-button v-perm="'email:send'"
         class="writer"
         size="default"
         :aria-label="$t('compose')"
@@ -115,6 +127,8 @@ import emailSearch from '@/components/email-search/index.vue'
 import allEmailSearch from '@/components/all-email-search/index.vue'
 import {useEmailStore} from '@/store/email.js'
 import {useSendStore} from '@/store/send.js'
+import {emailReadAll} from '@/request/email.js'
+import {EmailUnreadEnum} from '@/enums/email-enum.js'
 
 const {t} = useI18n();
 const route = useRoute();
@@ -124,6 +138,7 @@ const uiStore = useUiStore();
 const emailStore = useEmailStore()
 const sendStore = useSendStore()
 const logoutLoading = ref(false)
+const readAllLoading = ref(false)
 const userDropdownRef = ref(null)
 const userCardVisible = ref(false)
 const outsidePointerEvents = ['mousedown', 'pointerup', 'mouseup', 'click', 'pointercancel']
@@ -241,6 +256,22 @@ async function copyEmail(email) {
 function changeLang(lang) {
   setExtend(lang === 'en' ? 'en' : 'zh-cn')
   settingStore.lang = lang
+}
+
+async function readAll() {
+  if (readAllLoading.value) return
+  readAllLoading.value = true
+  try {
+    await emailReadAll()
+    for (const scroll of [emailStore.emailScroll, emailStore.starScroll, emailStore.sendScroll]) {
+      scroll?.emailList?.forEach(item => { item.unread = EmailUnreadEnum.READ })
+    }
+    Object.values(emailStore.detailMap || {}).forEach(item => { if (item) item.unread = EmailUnreadEnum.READ })
+    emailStore.emailScroll?.refreshList?.()
+    ElMessage({message: '全部已读', type: 'success', plain: true})
+  } finally {
+    readAllLoading.value = false
+  }
 }
 
 function openSend() {
