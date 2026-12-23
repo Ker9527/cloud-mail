@@ -5,9 +5,13 @@
       <Icon class="icon refresh" icon="ion:reload" width="18" height="18" @click="refresh"/>
     </div>
     <el-scrollbar class="scrollbar" ref="scrollbarRef">
-      <div v-infinite-scroll="getAccountList" :infinite-scroll-distance="600" :infinite-scroll-immediate="false">
-        <el-card class="item" :class="itemBg(item.accountId)" v-for="(item, index) in accounts" :key="item.accountId"
-                 @click="changeAccount(item)">
+      <div class="account-list" ref="listRef" v-infinite-scroll="getAccountList" :infinite-scroll-distance="600" :infinite-scroll-immediate="false">
+        <el-card class="item" :class="[itemBg(item.accountId), dragState.active && dragState.accountId === item.accountId ? 'item-dragging' : '']" v-for="(item, index) in accounts" :key="item.accountId"
+                 :data-account-id="item.accountId"
+                 @click="changeAccount(item)"
+                 @touchstart.passive="dragPressStart($event, item, index)"
+                 @mousedown="dragPressStart($event, item, index)"
+                 @contextmenu.prevent>
           <div class="account">
             {{ item.email }}
           </div>
@@ -136,7 +140,8 @@ import {
   accountDelete,
   accountSetName,
   accountSetAllReceive,
-  accountSetAsTop
+  accountSetAsTop,
+  accountSetSort
 } from "@/request/account.js";
 import {sleep} from "@/utils/time-utils.js"
 import {isEmail} from "@/utils/verify-utils.js";
@@ -167,6 +172,12 @@ const setNameLoading = ref(false)
 const accountName = ref(null)
 const addRef = ref({})
 const scrollbarRef = ref({})
+const listRef = ref(null)
+// long-press-drag-sort
+const dragState = reactive({active: false, accountId: null})
+let dragTimer = null
+let dragInfo = null
+let suppressClick = false
 let account = null
 let turnstileId = null
 const botJsError = ref(false)
@@ -360,8 +371,117 @@ function refresh() {
 }
 
 function changeAccount(account) {
+  if (suppressClick) return
   accountStore.currentAccountId = account.accountId
   accountStore.currentAccount = account
+}
+
+
+// ---- long-press drag to reorder account cards ----
+function dragPressStart(event, item, index) {
+  if (event.target.closest('.opt')) return
+  if (event.type === 'mousedown' && event.button !== 0) return
+  const point = event.touches ? event.touches[0] : event
+  dragInfo = {
+    accountId: item.accountId,
+    startIndex: index,
+    currentIndex: index,
+    startX: point.clientX,
+    startY: point.clientY,
+    rowHeight: 0,
+    moved: false,
+    orderChanged: false,
+    originalOrder: accounts.map(a => a.accountId)
+  }
+  clearTimeout(dragTimer)
+  dragTimer = setTimeout(() => dragActivate(event), 400)
+  window.addEventListener('touchmove', dragPressMove, {passive: false})
+  window.addEventListener('mousemove', dragPressMove)
+  window.addEventListener('touchend', dragPressEnd)
+  window.addEventListener('touchcancel', dragPressEnd)
+  window.addEventListener('mouseup', dragPressEnd)
+}
+
+function dragCardEl(accountId) {
+  return listRef.value?.querySelector(`[data-account-id="${accountId}"]`)
+}
+
+function dragActivate() {
+  if (!dragInfo) return
+  const el = dragCardEl(dragInfo.accountId)
+  if (!el) return
+  dragInfo.rowHeight = el.offsetHeight + 11
+  dragState.active = true
+  dragState.accountId = dragInfo.accountId
+  suppressClick = true
+  if (navigator.vibrate) navigator.vibrate(30)
+  el.style.zIndex = '10'
+  el.style.position = 'relative'
+}
+
+function dragPressMove(event) {
+  if (!dragInfo) return
+  const point = event.touches ? event.touches[0] : event
+  const dx = point.clientX - dragInfo.startX
+  const dy = point.clientY - dragInfo.startY
+  if (!dragState.active) {
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) dragCancelPress()
+    return
+  }
+  event.preventDefault()
+  dragInfo.moved = true
+  const el = dragCardEl(dragInfo.accountId)
+  if (!el) return
+  const targetIndex = Math.max(0, Math.min(accounts.length - 1,
+      dragInfo.startIndex + Math.round(dy / dragInfo.rowHeight)))
+  if (targetIndex !== dragInfo.currentIndex) {
+    const [movedItem] = accounts.splice(dragInfo.currentIndex, 1)
+    accounts.splice(targetIndex, 0, movedItem)
+    dragInfo.currentIndex = targetIndex
+    dragInfo.orderChanged = true
+  }
+  const offset = dy - (dragInfo.currentIndex - dragInfo.startIndex) * dragInfo.rowHeight
+  el.style.transform = `translateY(${offset}px) scale(1.03)`
+}
+
+function dragCancelPress() {
+  clearTimeout(dragTimer)
+  dragTimer = null
+  if (!dragState.active) {
+    dragCleanup()
+  }
+}
+
+function dragCleanup() {
+  window.removeEventListener('touchmove', dragPressMove)
+  window.removeEventListener('mousemove', dragPressMove)
+  window.removeEventListener('touchend', dragPressEnd)
+  window.removeEventListener('touchcancel', dragPressEnd)
+  window.removeEventListener('mouseup', dragPressEnd)
+  dragInfo = null
+}
+
+function dragPressEnd() {
+  clearTimeout(dragTimer)
+  dragTimer = null
+  if (dragState.active && dragInfo) {
+    const el = dragCardEl(dragInfo.accountId)
+    if (el) {
+      el.style.transform = ''
+      el.style.zIndex = ''
+      el.style.position = ''
+    }
+    const changed = dragInfo.orderChanged
+    dragState.active = false
+    dragState.accountId = null
+    if (changed) {
+      const ids = accounts.map(a => a.accountId)
+      accounts.forEach((a, i) => { a.sort = (accounts.length - i) * 10 })
+      accountSetSort(ids).catch(() => refresh())
+    }
+    setTimeout(() => { suppressClick = false }, 350)
+  }
+  dragCleanup()
 }
 
 function add() {
@@ -605,6 +725,10 @@ path[fill="#ffdda1"] {
   }
 
   .item {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
     background-color: var(--el-bg-color);
     border-radius: 8px;
     padding: 10px;
@@ -651,6 +775,12 @@ path[fill="#ffdda1"] {
 
   .item-choose {
     background: var(--choose-account-background);
+  }
+
+  .item-dragging {
+    transition: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    opacity: 0.95;
   }
 }
 

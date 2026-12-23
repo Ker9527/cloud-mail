@@ -271,6 +271,20 @@ const accountService = {
 		await orm(c).update(account).set({ allReceive: accountRow.allReceive ? 0 : 1 }).where(eq(account.accountId, accountId)).run();
 	},
 
+	async setSort(c, params, userId) {
+		const { accountIds } = params;
+		if (!Array.isArray(accountIds) || accountIds.length === 0) {
+			return;
+		}
+		const ids = accountIds.map(id => Number(id)).filter(id => Number.isInteger(id) && id > 0);
+		const rows = await orm(c).select().from(account).where(and(eq(account.userId, userId), eq(account.isDel, isDel.NORMAL))).all();
+		const ownIds = new Set(rows.map(row => row.accountId));
+		const ordered = ids.filter(id => ownIds.has(id));
+		for (let i = 0; i < ordered.length; i++) {
+			await orm(c).update(account).set({ sort: (ordered.length - i) * 10 }).where(and(eq(account.accountId, ordered[i]), eq(account.userId, userId))).run();
+		}
+	},
+
 	async setAsTop(c, params, userId) {
 		const { accountId } = params;
 		const userRow = await userService.selectById(c, userId);
